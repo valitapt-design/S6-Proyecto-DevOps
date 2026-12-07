@@ -9,31 +9,66 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
-  build-and-validate:
-    name: Validar y construir aplicación
+  ci:
+    name: Build, Test y Deploy
     runs-on: ubuntu-latest
 
     steps:
-      - name: Descargar código
+      # 1. Checkout
+      - name: Checkout del repositorio
         uses: actions/checkout@v4
 
-      - name: Configurar Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
+      # 2. Validar Docker Compose
+      - name: Validar compose.yaml
+        run: docker compose -f compose.yaml config --quiet
 
-      - name: Validar sintaxis Python
-        run: python -m py_compile api/src/app.py
-
-      - name: Instalar dependencias
-        run: pip install -r api/src/requirements.txt
-
-      - name: Validar Docker Compose
-        run: docker compose config
-
+      # 3. Build
       - name: Construir imágenes Docker
-        run: docker compose build
+        run: docker compose -f compose.yaml build
 
-      - name: Finalizar pipeline
-        run: echo "Pipeline CI ejecutado correctamente"
+      # 4. Levantar servicios
+      - name: Iniciar contenedores
+        run: docker compose -f compose.yaml up -d
+
+      # 5. Esperar disponibilidad de la API
+      - name: Esperar disponibilidad del servicio
+        run: |
+          for i in {1..30}; do
+            if curl -fsS http://localhost:8080/health; then
+              echo "API disponible correctamente"
+              exit 0
+            fi
+            echo "Esperando API..."
+            sleep 2
+          done
+          echo "Error: API no disponible"
+          docker compose -f compose.yaml logs
+          exit 1
+
+      # 6. Test endpoint health
+      - name: Test endpoint /health
+        run: |
+          curl -fsS http://localhost:8080/health > health.json
+          python -c "import json; d=json.load(open('health.json')); assert d.get('status') == 'healthy', 'API no saludable'; print('Test /health aprobado')"
+
+      # 7. Test endpoint contextual del catálogo
+      - name: Test endpoint /api/documentos
+        run: |
+          curl -fsS http://localhost:8080/api/documentos > documentos.json
+          python -c "import json; d=json.load(open('documentos.json')); assert isinstance(d, list) and len(d) > 0, 'Catálogo vacío o inválido'; assert all({'id','nombre','categoria','estado'} <= set(x) for x in d), 'Estructura de documentos inválida'; print('Test /api/documentos aprobado:', len(d), 'documentos')"
+
+      # 8. Deploy simulado
+      - name: Simular despliegue
+        run: |
+          echo "Iniciando despliegue simulado..."
+          echo "Proyecto DevOps desplegado correctamente"
+          echo "Pipeline finalizado exitosamente"
+
+      # 9. Limpiar contenedores
+      - name: Detener contenedores
+        if: always()
+        run: docker compose -f compose.yaml down
