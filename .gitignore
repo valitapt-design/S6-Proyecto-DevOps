@@ -1,6 +1,21 @@
+
+# Variables de entorno y credenciales
 .env
+.env.*
+
+# Archivos de logs
+*.log
+
+# Archivos del sistema operativo
+.DS_Store
+
+# Archivos temporales de Python
 __pycache__/
 *.pyc
+
+# Entornos virtuales
+venv/
 .venv/
-.DS_Store
-*.log
+
+# Archivos temporales
+*.tmp
