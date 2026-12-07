@@ -1,0 +1,138 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catálogo de Documentos</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f6f9;
+            margin: 0;
+            padding: 30px;
+            color: #263238;
+        }
+
+        header {
+            background: #087f5b;
+            color: white;
+            padding: 25px;
+            border-radius: 10px;
+        }
+
+        h1 {
+            margin-top: 0;
+        }
+
+        .contenedor {
+            background: white;
+            margin-top: 25px;
+            padding: 25px;
+            border-radius: 10px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 14px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background: #e6f4ef;
+        }
+
+        .estado {
+            color: #087f5b;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>Catálogo de Documentos Administrativos</h1>
+    <p>Consulta centralizada de documentos y categorías.</p>
+</header>
+
+<div class="contenedor">
+    <h2>Documentos disponibles</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Documento</th>
+                <th>Categoría</th>
+                <th>Estado</th>
+            </tr>
+        </thead>
+
+        <tbody id="catalogo">
+            <tr>
+                <td colspan="3">Cargando documentos...</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <p id="mensaje"></p>
+</div>
+
+<script>
+    async function cargarDocumentos() {
+        const catalogo = document.getElementById("catalogo");
+        const mensaje = document.getElementById("mensaje");
+
+        try {
+            const respuesta = await fetch("/api/documentos");
+
+            if (!respuesta.ok) {
+                throw new Error("Error al consultar la API");
+            }
+
+            const documentos = await respuesta.json();
+
+            catalogo.innerHTML = "";
+
+            documentos.forEach(documento => {
+                const fila = document.createElement("tr");
+
+                [
+                    documento.nombre,
+                    documento.categoria,
+                    documento.estado
+                ].forEach((valor, indice) => {
+                    const celda = document.createElement("td");
+                    celda.textContent = valor;
+
+                    if (indice === 2) {
+                        celda.className = "estado";
+                    }
+
+                    fila.appendChild(celda);
+                });
+
+                catalogo.appendChild(fila);
+            });
+
+            mensaje.textContent =
+                "Documentos cargados correctamente desde la API.";
+
+        } catch (error) {
+            catalogo.innerHTML = "";
+            mensaje.textContent =
+                "No fue posible cargar los documentos.";
+        }
+    }
+
+    cargarDocumentos();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,39 @@
+
+name: CI Pipeline - Proyecto DevOps
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build-and-validate:
+    name: Validar y construir aplicación
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Validar sintaxis Python
+        run: python -m py_compile api/src/app.py
+
+      - name: Instalar dependencias
+        run: pip install -r api/src/requirements.txt
+
+      - name: Validar Docker Compose
+        run: docker compose config
+
+      - name: Construir imágenes Docker
+        run: docker compose build
+
+      - name: Finalizar pipeline
+        run: echo "Pipeline CI ejecutado correctamente"
